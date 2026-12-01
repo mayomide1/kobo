@@ -110,6 +110,9 @@
 }
 
 .dash-stat h2 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   margin-bottom: 6px;
   font-size: 0.95rem;
   font-weight: 400;
@@ -133,6 +136,41 @@
 
 .dash-stat-expense p {
   color: var(--danger);
+}
+
+/* ---------- Hide / show balance button ---------- */
+.hide-balance {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  font-size: 1rem;
+  color: var(--muted);
+  background: transparent;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: color 0.15s, background 0.15s, transform 0.1s;
+}
+
+.hide-balance:hover {
+  color: var(--accent);
+  background: var(--bg);
+}
+
+.hide-balance:active {
+  transform: scale(0.9);
+}
+
+.hide-balance:focus-visible {
+  outline: 3px solid rgba(15, 107, 79, 0.35);
+  outline-offset: 2px;
+}
+
+.hide-balance svg {
+  display: block;
 }
 
 /* ---------- Two-column panels ---------- */
@@ -290,6 +328,11 @@
 
   .dash-stat p {
     font-size: 1.3rem;
+  }
+
+  .hide-balance {
+    width: 32px;
+    height: 32px;
   }
 
   .dash-panels {

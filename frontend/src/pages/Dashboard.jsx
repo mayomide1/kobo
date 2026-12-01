@@ -5,6 +5,8 @@ import axios from "axios";
 import "../css/Dashboard.css";
 
 import { IoMdAdd } from "react-icons/io";
+import { FaEye } from "react-icons/fa6";
+import { FaEyeSlash } from "react-icons/fa6";
 
 const api = import.meta.env.VITE_API_URL;
 
@@ -12,6 +14,7 @@ const Dashboard = () => {
   const [loading, setLoading] = useState(false);
   const [transactions, setTransactions] = useState([]);
   const [error, setError] = useState("");
+  const [hideBalance, setHideBalance] = useState(true)
 
   async function handleGetTransactions() {
     try {
@@ -93,18 +96,18 @@ const incomeMaxCategoryAmount = Math.max(...incomeSortedCategories.map((c) => c.
         <section className="dash-content">
           <div className="dash-stats">
             <div className="dash-card dash-stat dash-stat-balance">
-              <h2>Balance</h2>
-              <p>{balance === 0 ? "₦0.00" : `₦${balance.toLocaleString()}`}</p>
+              <h2>Balance <button onClick={() => setHideBalance(!hideBalance)} className="hide-balance">{hideBalance ? <FaEyeSlash /> : < FaEye />}</button></h2>
+              <p>{hideBalance ? "***" :  `₦${balance === 0 ? "0.00" : balance.toLocaleString()}`}</p>
             </div>
 
             <div className="dash-card dash-stat dash-stat-income">
-              <h2>Income</h2>
-              <p>{totalIncome === 0 ? "₦0.00" : `₦${totalIncome.toLocaleString()}`}</p>
+              <h2>Income <button onClick={() => setHideBalance(!hideBalance)} className="hide-balance">{hideBalance ? <FaEyeSlash /> : < FaEye />}</button></h2>
+              <p>{hideBalance ? "***" :  `₦${totalIncome === 0 ? "0.00" : totalIncome.toLocaleString()}`}</p>
             </div>
 
             <div className="dash-card dash-stat dash-stat-expense">
-              <h2>Expenses</h2>
-              <p>{totalExpenses === 0 ? "₦0.00" : `₦${totalExpenses.toLocaleString()}`}</p>
+              <h2>Expenses <button onClick={() => setHideBalance(!hideBalance)} className="hide-balance">{hideBalance ? <FaEyeSlash /> : < FaEye />}</button></h2>
+              <p>{hideBalance ? "***" :  `₦${totalExpenses === 0 ? "0.00" : totalExpenses.toLocaleString()}`}</p>
             </div>
           </div>
 
