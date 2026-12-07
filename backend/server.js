@@ -304,6 +304,34 @@ app.get("/transactions", protect, async (req, res) => {
   }
 });
 
+app.put("/edit-transaction/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { amount, description, category, date, type } = req.body;
+
+    if (!amount || Number(amount) <= 0) {
+      return res.status(400).json({ message: "Amount must be greater than 0." });
+    }
+
+    const transaction = await Transaction.findByIdAndUpdate(
+      id,
+      { amount, description, category, date, type },
+      { returnDocument: 'after', runValidators: true }
+    );
+
+    if (!transaction) {
+      return res.status(404).json({ message: "Transaction not found" });
+    }
+
+    res.status(200).json({
+      message: "Transaction updated successfully",
+      transaction,
+    });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 app.delete("/delete-transaction/:id", async (req, res) => {
   try {
     const { id } = req.params;

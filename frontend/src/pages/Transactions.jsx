@@ -10,17 +10,48 @@ import { MdDelete } from "react-icons/md";
 
 const api = import.meta.env.VITE_API_URL;
 
+const CATEGORIES = {
+  expense: [
+    { value: "food", label: "Food" },
+    { value: "transport", label: "Transport" },
+    { value: "bills", label: "Bills" },
+    { value: "others", label: "Others" },
+  ],
+  income: [
+    { value: "salary", label: "Salary" },
+    { value: "freelance", label: "Freelance" },
+    { value: "investment", label: "Investment" },
+    { value: "others", label: "Others" },
+  ],
+};
+
+function today() {
+  const d = new Date();
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+  return d.toISOString().slice(0, 10);
+}
+
 const Transactions = () => {
   const [transactions, setTransactions] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState("");
   const [search, setSearch] = useState("");
+
+  const [editingId, setEditingId] = useState("");
+  const [type, setType] = useState("expense");
+  const [amount, setAmount] = useState("");
+  const [description, setDescription] = useState("");
+  const [category, setCategory] = useState(CATEGORIES.expense[0].value);
+  const [date, setDate] = useState(today());
+  const [saving, setSaving] = useState(false);
+  const [editError, setEditError] = useState("");
 
   async function handleGetTransactions() {
     try {
       const token = localStorage.getItem("token");
 
       setLoading(true);
+      setError("");
 
       const response = await axios.get(`${api}/transactions`, {
         headers: {
@@ -48,9 +79,59 @@ const Transactions = () => {
     }
   }
 
+  function openEdit(t) {
+    setEditError("");
+    setEditingId(t._id);
+    setType(t.type);
+    setAmount(t.amount);
+    setDescription(t.description || "");
+    setCategory(t.category);
+    setDate(t.date ? t.date.slice(0, 10) : today());
+  }
+
+  function closeEdit() {
+    setEditingId("");
+    setEditError("");
+  }
+
+  function handleTypeChange(newType) {
+    setType(newType);
+    setCategory(CATEGORIES[newType][0].value);
+  }
+
+  async function handleUpdateTransaction(e) {
+    e.preventDefault();
+    setEditError("");
+    try {
+      setSaving(true);
+      const token = localStorage.getItem("token");
+      await axios.put(
+        `${api}/edit-transaction/${editingId}`, // adjust to your real route
+        { type, amount: Number(amount), description, category, date },
+        { headers: { Authorization: `Bearer ${token}` } },
+      );
+      closeEdit();
+      handleGetTransactions();
+    } catch (err) {
+      setEditError(err.response?.data?.message || err.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
   useEffect(() => {
     handleGetTransactions();
   }, []);
+
+  // Close the edit modal with the Escape key
+  useEffect(() => {
+    if (!editingId) return;
+    function onKeyDown(e) {
+      if (e.key === "Escape") closeEdit();
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [editingId]);
 
   function formatDate(dateString) {
     if (!dateString) return "-";
@@ -61,6 +142,7 @@ const Transactions = () => {
       year: "numeric",
     });
   }
+
   const query = search.trim().toLowerCase();
   const filteredTransactions = transactions.filter((t) =>
     `${t.description || ""}`.toLowerCase().includes(query),
@@ -160,11 +242,7 @@ const Transactions = () => {
                         }`}
                         data-label="Description"
                       >
-                        <span>
-                          {transaction.description ||
-                            transaction.category.charAt(0).toUpperCase() +
-                              transaction.category.slice(1)}
-                        </span>
+                        <span>{transaction.description}</span>
                       </td>
                       <td
                         className="transaction-category"
@@ -179,26 +257,23 @@ const Transactions = () => {
                       </td>
                       <td className="transaction-actions-cell">
                         <div className="transaction-actions">
-                          {/* <button
+                          <button
                             className="transaction-btn transaction-btn-edit"
                             aria-label="Edit transaction"
+                            onClick={() => openEdit(transaction)}
                           >
                             <FaEdit />
                             <span className="transaction-btn-text">Edit</span>
-                          </button> */}
+                          </button>
                           <button
                             className="transaction-btn transaction-btn-delete"
                             aria-label="Delete transaction"
+                            onClick={() =>
+                              handleDeleteTransaction(transaction._id)
+                            }
                           >
                             <MdDelete />
-                            <span
-                              className="transaction-btn-text"
-                              onClick={() =>
-                                handleDeleteTransaction(transaction._id)
-                              }
-                            >
-                              Delete
-                            </span>
+                            <span className="transaction-btn-text">Delete</span>
                           </button>
                         </div>
                       </td>
@@ -210,6 +285,115 @@ const Transactions = () => {
           </div>
         </section>
       </main>
+
+      {editingId && (
+        <div className="edit-overlay" onClick={closeEdit}>
+          <form
+            className="edit-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="edit-title"
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={handleUpdateTransaction}
+          >
+            <h2 id="edit-title">Edit transaction</h2>
+
+            <div className="edit-toggle">
+              <button
+                type="button"
+                className={type === "expense" ? "active" : ""}
+                onClick={() => handleTypeChange("expense")}
+              >
+                Expense
+              </button>
+              <button
+                type="button"
+                className={type === "income" ? "active" : ""}
+                onClick={() => handleTypeChange("income")}
+              >
+                Income
+              </button>
+            </div>
+
+            <div className="edit-field">
+              <label htmlFor="edit-amount">Amount</label>
+              <input
+                type="number"
+                id="edit-amount"
+                inputMode="decimal"
+                min="0"
+                step="0.01"
+                placeholder="₦100.00"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                required
+              />
+            </div>
+
+            <div className="edit-field">
+              <label htmlFor="edit-description">Description</label>
+              <input
+                type="text"
+                id="edit-description"
+                placeholder="What was it for?"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+              />
+            </div>
+
+            <div className="edit-row">
+              <div className="edit-field">
+                <label htmlFor="edit-category">Category</label>
+                <select
+                  id="edit-category"
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                >
+                  {CATEGORIES[type].map((c) => (
+                    <option key={c.value} value={c.value}>
+                      {c.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="edit-field">
+                <label htmlFor="edit-date">Date</label>
+                <input
+                  type="date"
+                  id="edit-date"
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                  required
+                />
+              </div>
+            </div>
+
+            {editError && (
+              <p className="edit-error" role="alert">
+                {editError}
+              </p>
+            )}
+
+            <div className="edit-actions">
+              <button
+                type="button"
+                className="edit-btn edit-btn-cancel"
+                onClick={closeEdit}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="edit-btn edit-btn-submit"
+                disabled={saving}
+              >
+                {saving ? "Saving..." : "Save changes"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 };
