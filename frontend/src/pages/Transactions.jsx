@@ -36,6 +36,7 @@ const Transactions = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
+  const [transactionType, setTransactionType] = useState("all");
 
   const [editingId, setEditingId] = useState("");
   const [type, setType] = useState("expense");
@@ -99,6 +100,12 @@ const Transactions = () => {
     setCategory(CATEGORIES[newType][0].value);
   }
 
+  function handleTransactionType(e) {
+    const type = e.target.value;
+    setTransactionType(type);
+    console.log(type);
+  }
+
   async function handleUpdateTransaction(e) {
     e.preventDefault();
     setEditError("");
@@ -121,6 +128,7 @@ const Transactions = () => {
 
   useEffect(() => {
     handleGetTransactions();
+    console.log(transactionType);
   }, []);
 
   // Close the edit modal with the Escape key
@@ -144,9 +152,13 @@ const Transactions = () => {
   }
 
   const query = search.trim().toLowerCase();
-  const filteredTransactions = transactions.filter((t) =>
-    `${t.description || ""}`.toLowerCase().includes(query),
-  );
+  const filteredTransactions = transactions.filter((t) => {
+    const matchesSearch = `${t.description || ""}`
+      .toLowerCase()
+      .includes(query);
+    const matchesType = transactionType === "all" || t.type === transactionType;
+    return matchesSearch && matchesType;
+  });
 
   return (
     <div className="transaction">
@@ -159,7 +171,7 @@ const Transactions = () => {
           </Link>
         </header>
 
-        {/* Search */}
+        {/* Search on the left, filters on the right */}
         <div className="transaction-toolbar">
           <div className="transaction-search">
             <input
@@ -173,6 +185,27 @@ const Transactions = () => {
               className="transaction-search-icon"
               aria-hidden="true"
             />
+          </div>
+
+          <div className="transaction-filters">
+            <div className="transaction-filter">
+              <label htmlFor="transaction-type" className="visually-hidden">
+                Filter by type
+              </label>
+              <select
+                id="transaction-type"
+                className="transaction-select"
+                value={transactionType}
+                onChange={handleTransactionType}
+              >
+                <option value="all">All</option>
+                <option value="income">Income</option>
+                <option value="expense">Expense</option>
+              </select>
+            </div>
+
+            {/* Add your next filters here, each inside its own
+                <div className="transaction-filter"> ... </div> */}
           </div>
         </div>
 
