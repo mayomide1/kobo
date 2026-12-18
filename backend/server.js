@@ -277,7 +277,7 @@ app.post("/transaction", protect, async (req, res) => {
       type,
       category,
       description,
-      date: new Date(),
+      date,
     });
     res
       .status(200)
